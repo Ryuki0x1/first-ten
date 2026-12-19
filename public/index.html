@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f3eee3" />
+    <meta
+      name="description"
+      content="First Ten — an editorial operations morning brief over thirty days of service usage."
+    />
+    <title>First Ten — Operations morning brief</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/fonts/newsreader-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to the brief</a>
+
+    <div class="topbar page-width">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">10</span>
+        <span class="brand-name">First Ten</span>
+      </div>
+      <p class="topbar-context">Operations <span aria-hidden="true">·</span> Morning brief</p>
+      <p class="topbar-edition" id="topbar-edition">October 2026</p>
+    </div>
+
+    <main id="main">
+      <section class="hero page-width" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-rule" aria-hidden="true"></span>Daily operations brief</p>
+          <h1 id="hero-title">Service health,<br /><em>before the stand-up.</em></h1>
+          <p class="hero-dek" id="hero-dek">
+            Thirty days of usage across eight services — reconciled, compared and reduced to what
+            needs attention before the stand-up.
+          </p>
+        </div>
+        <aside class="hero-meta" aria-label="Dataset summary">
+          <div class="hero-meta-item">
+            <span class="hero-meta-label">Reporting period</span>
+            <strong class="hero-meta-value" id="hero-period">1–30 October 2026</strong>
+          </div>
+          <div class="hero-meta-item">
+            <span class="hero-meta-label">Clean records</span>
+            <strong class="hero-meta-value" id="hero-records">239 <small>/ 241 raw rows</small></strong>
+          </div>
+          <div class="hero-meta-item">
+            <span class="hero-meta-label">Signal window</span>
+            <strong class="hero-meta-value" id="hero-window">Latest 7 vs prior 7 days</strong>
+          </div>
+        </aside>
+      </section>
+
+      <div class="filter-dock">
+        <form class="filter-bar page-width" id="filter-form" aria-label="Filter the brief">
+          <div class="filter-group filter-group--dates">
+            <span class="filter-label" id="date-range-label">Date range</span>
+            <div class="date-range" role="group" aria-labelledby="date-range-label">
+              <label class="date-field">
+                <span class="sr-only">From date</span>
+                <input type="date" id="from" name="from" required />
+              </label>
+              <span class="date-dash" aria-hidden="true">–</span>
+              <label class="date-field">
+                <span class="sr-only">To date</span>
+                <input type="date" id="to" name="to" required />
+              </label>
+            </div>
+          </div>
+
+          <label class="filter-group filter-group--select" for="service">
+            <span class="filter-label">Service</span>
+            <span class="select-wrap">
+              <select id="service" name="service">
+                <option value="all">All services</option>
+              </select>
+              <svg class="select-chevron" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1 1.5 6 6.5l5-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </label>
+
+          <label class="filter-group filter-group--search" for="q">
+            <span class="filter-label">Search</span>
+            <span class="search-wrap">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="6.8" cy="6.8" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5" />
+                <path d="m10.4 10.4 3.7 3.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+              <input
+                type="search"
+                id="q"
+                name="q"
+                placeholder="Service or region"
+                maxlength="64"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </span>
+          </label>
+
+          <button type="button" class="reset-button" id="reset-filters" title="Reset all filters">
+            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M12 7a5 5 0 1 1-1.5-3.6M12 1.8v3.4H8.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span>Reset</span>
+          </button>
+        </form>
+        <p class="filter-error page-width" id="filter-error" role="alert" hidden></p>
+      </div>
+
+      <div class="dashboard page-width is-loading" id="dashboard" aria-busy="true">
+        <section class="snapshot" aria-label="Summary for the current view">
+          <article class="metric">
+            <h2 class="metric-label">Weighted error rate</h2>
+            <p class="metric-value" id="metric-error-rate">—</p>
+            <p class="metric-note" id="metric-error-note">Sum of errors ÷ sum of requests</p>
+          </article>
+          <article class="metric">
+            <h2 class="metric-label">Requests</h2>
+            <p class="metric-value" id="metric-requests">—</p>
+            <p class="metric-note" id="metric-requests-note">Clean records in the selected view</p>
+          </article>
+          <article class="metric">
+            <h2 class="metric-label">Observed cost</h2>
+            <p class="metric-value" id="metric-cost">—</p>
+            <p class="metric-note" id="metric-cost-note">Sum of valid cost readings</p>
+          </article>
+        </section>
+
+        <section class="section signal-section" aria-labelledby="signal-heading">
+          <div class="section-heading section-heading--signal">
+            <p class="section-kicker">
+              <span class="index">01</span><span class="slash" aria-hidden="true">/</span><span>Morning signal</span>
+            </p>
+            <div id="signal-status" class="signal-status"></div>
+          </div>
+          <div id="signal-root" class="signal-root">
+            <div class="signal-placeholder" aria-hidden="true">
+              <p class="skeleton skeleton--eyebrow"></p>
+              <p class="skeleton skeleton--title"></p>
+              <p class="skeleton skeleton--line"></p>
+              <p class="skeleton skeleton--line skeleton--short"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="section services-section" aria-labelledby="services-heading">
+          <div class="section-heading">
+            <div class="section-title-group">
+              <p class="section-kicker">
+                <span class="index">02</span><span class="slash" aria-hidden="true">/</span><span>Service scorecard</span>
+              </p>
+              <h2 class="section-title" id="services-heading">Eight services, one view.</h2>
+            </div>
+            <p class="section-intro" id="services-intro">
+              Highest weighted error rate first. Sparklines trace daily error rate across the selected
+              range, each on its own scale.
+            </p>
+          </div>
+          <div id="services-root" class="services-root">
+            <p class="loading-line">Loading the service scorecard…</p>
+          </div>
+          <div class="table-footnotes">
+            <p>
+              <strong>Error rate</strong> = errors ÷ requests, weighted by traffic.
+              <strong>p95</strong> is the median of available daily readings, not a pooled percentile —
+              daily summaries cannot reconstruct one.
+            </p>
+            <p>
+              <strong>Field-wise exclusions:</strong> null latency is omitted from p95 medians only, and
+              negative cost from spend only; those rows remain in traffic and error totals. Missing
+              service-days stay blank in sparklines.
+            </p>
+          </div>
+        </section>
+
+        <section class="section quality-section" aria-labelledby="quality-heading">
+          <div class="section-heading">
+            <div class="section-title-group">
+              <p class="section-kicker">
+                <span class="index">03</span><span class="slash" aria-hidden="true">/</span><span>Data notes</span>
+              </p>
+              <h2 class="section-title" id="quality-heading">What the numbers leave out.</h2>
+            </div>
+            <p class="section-intro">
+              Reconciliation happens before any number reaches the page. Open the ledger to see every
+              removal, quarantine and field-level exclusion.
+            </p>
+          </div>
+          <div id="quality-root" class="quality-root">
+            <p class="loading-line">Loading the data-quality ledger…</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer page-width">
+      <div class="footer-top">
+        <div class="brand brand--footer">
+          <span class="brand-mark brand-mark--small" aria-hidden="true">10</span>
+          <span class="brand-name">First Ten</span>
+          <span class="footer-slash" aria-hidden="true">/</span>
+          <span class="footer-context">Operations morning brief</span>
+        </div>
+        <p class="footer-source">Source <span aria-hidden="true">·</span> service-usage.json</p>
+      </div>
+      <p class="footer-note">
+        Weighted error rate = Σ errors ÷ Σ requests. Latency figures are medians of daily p95 readings,
+        never pooled percentiles. Negative cost and null latency readings are excluded field-wise. All
+        dates are calendar dates as supplied in the source file.
+      </p>
+    </footer>
+
+    <noscript>
+      <div class="noscript-note">
+        This brief computes its comparisons in the browser from a local API. Enable JavaScript to view it.
+      </div>
+    </noscript>
+    <div id="live-region" class="sr-only" aria-live="polite"></div>
+  </body>
+</html>

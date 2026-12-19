@@ -1,0 +1,22 @@
+{
+  "name": "first-ten-ops-brief",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A small editorial operations dashboard over service-usage.json",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/reconciliation.test.ts tests/analytics.test.ts tests/api.test.ts",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
