@@ -12,12 +12,10 @@ run it.
 Requires Node 20 or newer.
 
 ```bash
-npm install
-npm start
+npm ci && npm start
 ```
 
-Open the printed address (default: <http://127.0.0.1:3000>). That is the only command needed after
-the initial install.
+Open the printed address (default: <http://127.0.0.1:3000>). For later runs, use `npm start`.
 
 ```bash
 npm run dev        # watch mode
