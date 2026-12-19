@@ -116,7 +116,8 @@ Comparing **24–30 Oct** with the prior **17–23 Oct** flags only `search`:
 - Errors: 13,495 → 42,156 (3.12×), about 29,009 more than the prior rate would predict.
 - Median of daily p95 readings: 264 ms → 1,102 ms (4.17×).
 - Every observed day in the recent window was worse than every day in the prior window on both
-  measures; requests were 2.6% lower, so volume does not explain the shift.
+  measures; requests were 2.6% lower in aggregate. These are window totals and cannot rule out
+  shorter peak-load or traffic-mix effects.
 
 The source has usage totals, daily p95 and cost only. It contains no deploy, dependency or error-type
 telemetry, so the UI says root cause is not established and suggests where to look next rather than
@@ -155,6 +156,27 @@ The response contains `meta` (dataset, filters, definitions), `summary` (filtere
 Invalid parameters return `400` with `{ "error": "...", "field": "..." }`; unknown API routes return
 JSON `404`; non-GET/HEAD methods return `405` with `Allow: GET, HEAD`.
 
+**Missing readings versus measured zeros.** Numeric totals (`requests`, `errors`, `observedCostUsd`)
+stay additive sums over observed rows only, for compatibility; missing service-days are omitted, not
+filled with zeros. Use the explicit observation counts to tell "no observations" from a measured
+zero: `summary.requestsObservedRows`, `summary.errorsObservedRows` and `summary.costObservedRows`,
+and the same fields on each entry in `services` (alongside `daysObserved`, `missingDates`,
+`p95ObservedDays` / `p95ObservedRows`, and `costExcludedRows`). A zero numeric total with a zero
+observation count means nothing was observed, whereas a zero with a positive count is a measured
+zero. Daily points make the same distinction: a missing service-day has `observed: false` and all
+values `null`; a field-wise exclusion has `observed: true`, non-null traffic/error readings, and
+`costUsd: null` with `costExcluded: true` for the negative cost case. For example:
+
+- `web-gateway` on `2026-10-19` is missing (no clean row): its daily point has `observed: false` and
+  `requests: null`, and that day contributes nothing to `requestsObservedRows`,
+  `errorsObservedRows` or `costObservedRows`. Querying only that date returns `requests: 0` with
+  `requestsObservedRows: 0` and `daysObserved: 0`.
+- `search` on `2026-10-09` is observed with `requests: 273809` and `errors: 1695`, but its negative
+  cost is excluded field-wise: the daily point has `observed: true`, `requests: 273809` and
+  `costUsd: null` with `costExcluded: true`. It counts in `requestsObservedRows` and
+  `errorsObservedRows` but not in `costObservedRows` (which counts valid cost readings), and it is
+  reported in `costExcludedRows`.
+
 ## Project layout
 
 ```text
@@ -172,7 +194,7 @@ tests/                 node:test suites for reconciliation, analytics and HTTP A
 `npm run check` runs:
 
 - `tsc --noEmit` with strict TypeScript.
-- 20 `node:test` cases: fixture reconciliation and synthetic edge cases; exact metric, signal,
+- 21 `node:test` cases: fixture reconciliation and synthetic edge cases; exact metric, signal,
   window, filter and false-positive coverage; atomic API/static headers, query validation, method
   handling, 404s and path-traversal refusal.
 

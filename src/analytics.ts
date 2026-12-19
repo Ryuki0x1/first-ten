@@ -15,6 +15,8 @@ export const DEFINITIONS = {
   medianDailyP95:
     "Median of available daily p95_ms readings. It is not a pooled percentile and daily summaries cannot reconstruct one.",
   observedCost: "Sum of non-negative cost_usd readings; negative costs are excluded field-wise.",
+  observationCounts:
+    "Requests, errors and observed cost are additive sums over observed rows only. requestsObservedRows, errorsObservedRows and costObservedRows give the contributing row counts so a zero sum with no observations is not confused with a measured zero. Missing service-days are omitted, never treated as zero.",
   signalRule:
     "Deterioration is flagged when weighted error rate rises by at least 0.25 pp and 1.5×, or when median daily p95 rises by at least 25 ms and 1.5×, between equal windows at the end of the selected range.",
 } as const;
@@ -45,6 +47,8 @@ export interface ServiceSummary {
   missingDates: string[];
   requests: number;
   errors: number;
+  requestsObservedRows: number;
+  errorsObservedRows: number;
   weightedErrorRatePct: number | null;
   medianDailyP95Ms: number | null;
   p95ObservedDays: number;
@@ -126,6 +130,8 @@ export interface Summary {
   recordsIncluded: number;
   requests: number;
   errors: number;
+  requestsObservedRows: number;
+  errorsObservedRows: number;
   weightedErrorRatePct: number | null;
   observedCostUsd: number;
   p95ObservedRows: number;
@@ -234,6 +240,8 @@ function percentileMedian(values: number[]): number | null {
 interface Totals {
   requests: number;
   errors: number;
+  requestsObservedRows: number;
+  errorsObservedRows: number;
   weightedErrorRatePct: number | null;
   medianDailyP95Ms: number | null;
   p95ObservedDays: number;
@@ -246,6 +254,8 @@ interface Totals {
 function computeTotals(rows: CleanUsageRow[]): Totals {
   let requests = 0;
   let errors = 0;
+  let requestsObservedRows = 0;
+  let errorsObservedRows = 0;
   let costSum = 0;
   let costObservedRows = 0;
   let costExcludedRows = 0;
@@ -254,6 +264,8 @@ function computeTotals(rows: CleanUsageRow[]): Totals {
   for (const row of rows) {
     requests += row.requests;
     errors += row.errors;
+    requestsObservedRows += 1;
+    errorsObservedRows += 1;
     if (row.p95_ms !== null) p95Values.push(row.p95_ms);
     if (row.cost_usd >= 0) {
       costSum += row.cost_usd;
@@ -268,6 +280,8 @@ function computeTotals(rows: CleanUsageRow[]): Totals {
   return {
     requests,
     errors,
+    requestsObservedRows,
+    errorsObservedRows,
     weightedErrorRatePct: requests > 0 ? round((errors / requests) * 100, 4) : null,
     medianDailyP95Ms: median === null ? null : round(median, 2),
     p95ObservedDays: p95Values.length,
@@ -590,6 +604,8 @@ export function buildDashboard(
         missingDates,
         requests: totals.requests,
         errors: totals.errors,
+        requestsObservedRows: totals.requestsObservedRows,
+        errorsObservedRows: totals.errorsObservedRows,
         weightedErrorRatePct: totals.weightedErrorRatePct,
         medianDailyP95Ms: totals.medianDailyP95Ms,
         p95ObservedDays: totals.p95ObservedDays,
@@ -714,6 +730,8 @@ export function buildDashboard(
       recordsIncluded: rowsInRange.length,
       requests: summaryTotals.requests,
       errors: summaryTotals.errors,
+      requestsObservedRows: summaryTotals.requestsObservedRows,
+      errorsObservedRows: summaryTotals.errorsObservedRows,
       weightedErrorRatePct: summaryTotals.weightedErrorRatePct,
       observedCostUsd: summaryTotals.observedCostUsd,
       p95ObservedRows: summaryTotals.p95ObservedDays,

@@ -160,6 +160,95 @@ test("GET /api/dashboard applies date, service and search filters", async () => 
   assert.equal((await caseVariant.json()).field, "service");
 });
 
+test("GET /api/dashboard separates missing service-days from measured zeros and cost exclusions", async () => {
+  const payload = await (await fetch(`${baseUrl}/api/dashboard`)).json();
+
+  assert.equal(payload.summary.recordsIncluded, 239);
+  assert.equal(payload.summary.requestsObservedRows, 239);
+  assert.equal(payload.summary.errorsObservedRows, 239);
+  assert.equal(payload.summary.costObservedRows, 238);
+  assert.equal(payload.summary.costExcludedRows, 1);
+
+  // web-gateway has no clean row on 2026-10-19: the service-day is missing, not a measured zero.
+  const webGateway = payload.services.find(
+    (item: { service: string }) => item.service === "web-gateway",
+  );
+  assert.equal(webGateway.daysInRange, 30);
+  assert.equal(webGateway.daysObserved, 29);
+  assert.deepEqual(webGateway.missingDates, ["2026-10-19"]);
+  assert.equal(webGateway.requestsObservedRows, 29);
+  assert.equal(webGateway.errorsObservedRows, 29);
+  assert.equal(webGateway.costObservedRows, 29);
+  assert.equal(webGateway.costExcludedRows, 0);
+  assert.deepEqual(webGateway.daily[18], {
+    date: "2026-10-19",
+    observed: false,
+    requests: null,
+    errors: null,
+    errorRatePct: null,
+    p95Ms: null,
+    costUsd: null,
+    costExcluded: false,
+  });
+
+  // search on 2026-10-09 is observed for traffic, errors and p95; only negative cost is excluded.
+  const search = payload.services.find((item: { service: string }) => item.service === "search");
+  assert.equal(search.requestsObservedRows, 30);
+  assert.equal(search.errorsObservedRows, 30);
+  assert.equal(search.costObservedRows, 29);
+  assert.equal(search.costExcludedRows, 1);
+  assert.deepEqual(search.daily[8], {
+    date: "2026-10-09",
+    observed: true,
+    requests: 273809,
+    errors: 1695,
+    errorRatePct: 0.619,
+    p95Ms: 248,
+    costUsd: null,
+    costExcluded: true,
+  });
+
+  const missingOnly = await (
+    await fetch(
+      `${baseUrl}/api/dashboard?service=web-gateway&from=2026-10-19&to=2026-10-19`,
+    )
+  ).json();
+  assert.equal(missingOnly.summary.requests, 0);
+  assert.equal(missingOnly.summary.errors, 0);
+  assert.equal(missingOnly.summary.observedCostUsd, 0);
+  assert.equal(missingOnly.summary.requestsObservedRows, 0);
+  assert.equal(missingOnly.summary.errorsObservedRows, 0);
+  assert.equal(missingOnly.summary.costObservedRows, 0);
+  assert.equal(missingOnly.summary.costExcludedRows, 0);
+  assert.equal(missingOnly.services[0].requestsObservedRows, 0);
+  assert.equal(missingOnly.services[0].errorsObservedRows, 0);
+  assert.equal(missingOnly.services[0].costObservedRows, 0);
+  assert.equal(missingOnly.services[0].daysObserved, 0);
+  assert.equal(missingOnly.services[0].daily[0].observed, false);
+  assert.equal(missingOnly.services[0].daily[0].requests, null);
+  assert.equal(missingOnly.services[0].daily[0].errors, null);
+  assert.equal(missingOnly.services[0].daily[0].costUsd, null);
+
+  const excludedOnly = await (
+    await fetch(`${baseUrl}/api/dashboard?service=search&from=2026-10-09&to=2026-10-09`)
+  ).json();
+  assert.equal(excludedOnly.summary.requests, 273809);
+  assert.equal(excludedOnly.summary.errors, 1695);
+  assert.equal(excludedOnly.summary.observedCostUsd, 0);
+  assert.equal(excludedOnly.summary.requestsObservedRows, 1);
+  assert.equal(excludedOnly.summary.errorsObservedRows, 1);
+  assert.equal(excludedOnly.summary.costObservedRows, 0);
+  assert.equal(excludedOnly.summary.costExcludedRows, 1);
+  assert.equal(excludedOnly.services[0].requestsObservedRows, 1);
+  assert.equal(excludedOnly.services[0].errorsObservedRows, 1);
+  assert.equal(excludedOnly.services[0].costObservedRows, 0);
+  assert.equal(excludedOnly.services[0].costExcludedRows, 1);
+  assert.equal(excludedOnly.services[0].daily[0].observed, true);
+  assert.equal(excludedOnly.services[0].daily[0].requests, 273809);
+  assert.equal(excludedOnly.services[0].daily[0].costUsd, null);
+  assert.equal(excludedOnly.services[0].daily[0].costExcluded, true);
+});
+
 test("invalid query parameters return 400 with actionable field errors", async () => {
   const cases: Array<{ query: string; field: string; pattern: RegExp }> = [
     { query: "from=2026-02-30", field: "from", pattern: /real date/ },

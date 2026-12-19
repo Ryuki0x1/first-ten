@@ -607,12 +607,15 @@ function alertWhyItems(comparison) {
   let trafficHtml;
   if (change === null) {
     trafficHtml = "Request volume could not be compared between the two windows.";
-  } else if (Math.abs(change) <= 5) {
-    trafficHtml = `Requests were <strong>${Math.abs(change).toFixed(1)}% ${change <= 0 ? "lower" : "higher"}</strong> than in the prior window, so volume does not explain the move.`;
   } else {
-    const ratio = comparison.errorSignal ? comparison.errorsRatio : comparison.p95Ratio;
-    const movement = comparison.errorSignal ? "errors" : "median daily p95";
-    trafficHtml = `Requests ${change > 0 ? "rose" : "fell"} <strong>${Math.abs(change).toFixed(1)}%</strong> while ${movement} moved ${ratio !== null ? `<strong>${fmtRatio(ratio)}</strong>` : "more sharply"} vs the prior window; traffic alone does not account for the gap.`;
+    const roundedChange = Number(change.toFixed(1));
+    const observedChange =
+      roundedChange === 0
+        ? "unchanged (0.0%)"
+        : roundedChange > 0
+          ? `${roundedChange.toFixed(1)}% higher`
+          : `${Math.abs(roundedChange).toFixed(1)}% lower`;
+    trafficHtml = `Requests were <strong>${observedChange}</strong> versus the prior window. Aggregate window totals cannot rule out shorter peak-load or traffic-mix effects.`;
   }
 
   return [
