@@ -1,0 +1,9 @@
+.agents/
+.t3/
+node_modules/
+.next/
+dist/
+coverage/
+.env*
+*.log
+*.tsbuildinfo
