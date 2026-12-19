@@ -1,3 +1,7 @@
+[![First Ten — Service health before the stand-up](docs/first-ten.svg)](docs/first-ten.mp4)
+
+[Download the 22-second demo (MP4, 6 MB)](https://raw.githubusercontent.com/Ryuki0x1/first-ten/main/docs/first-ten.mp4)
+
 # First Ten — Operations morning brief
 
 A small, editorial operations dashboard over `service-usage.json`. It reconciles thirty days of
