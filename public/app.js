@@ -1406,6 +1406,29 @@ function renderLoadFailure() {
   els.qualityRoot.innerHTML = `<p class="loading-line">Data-quality notes are unavailable.</p>`;
 }
 
+function bindFilterDockHeight() {
+  const dock = document.querySelector(".filter-dock");
+  if (!dock) return;
+
+  const stickyQuery = window.matchMedia("(min-width: 821px)");
+  const sync = () => {
+    if (!stickyQuery.matches) {
+      document.documentElement.style.removeProperty("--filter-dock-height");
+      return;
+    }
+    const height = Math.ceil(dock.getBoundingClientRect().height);
+    document.documentElement.style.setProperty("--filter-dock-height", `${height}px`);
+  };
+
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(sync).observe(dock);
+  } else {
+    window.addEventListener("resize", sync);
+  }
+  stickyQuery.addEventListener?.("change", sync);
+  sync();
+}
+
 function bindEvents() {
   els.form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1447,6 +1470,7 @@ function bindEvents() {
 }
 
 async function init() {
+  bindFilterDockHeight();
   bindEvents();
 
   const initialParams = new URLSearchParams(window.location.search);

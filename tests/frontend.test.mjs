@@ -265,7 +265,15 @@ test("frontend wiring and styles keep the fixes connected", async () => {
   assert.match(app, /filtersToSearch\(/);
   assert.match(app, /class="search-term"/);
 
-  assert.match(css, /@media \(min-width: 821px\)\s*\{\s*html\s*\{\s*scroll-padding-top:\s*104px;/);
+  assert.match(app, /new ResizeObserver\(/);
+  assert.match(app, /matchMedia\("\(min-width: 821px\)"\)/);
+  assert.match(app, /setProperty\("--filter-dock-height"/);
+  assert.match(app, /removeProperty\("--filter-dock-height"\)/);
+  assert.match(
+    css,
+    /@media \(min-width: 821px\)\s*\{\s*html\s*\{\s*scroll-padding-top:\s*calc\(var\(--filter-dock-height,\s*104px\)\s*\+\s*16px\);/,
+  );
+  assert.doesNotMatch(css, /scroll-padding-top:\s*104px\s*;/);
   assert.match(
     css,
     /\.signal-deck strong\.search-term\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/,

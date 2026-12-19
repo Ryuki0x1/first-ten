@@ -558,10 +558,10 @@ svg {
   overflow-wrap: anywhere;
 }
 
-/* Keep keyboard focus below the sticky filter dock when the page scrolls to it. */
+/* Keep keyboard focus below the sticky filter dock (including any warning it holds). */
 @media (min-width: 821px) {
   html {
-    scroll-padding-top: 104px;
+    scroll-padding-top: calc(var(--filter-dock-height, 104px) + 16px);
   }
 }
 
