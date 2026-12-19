@@ -1,6 +1,19 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/logo-light.svg" />
+    <img alt="First Ten" src="docs/logo-light.svg" width="320" />
+  </picture>
+</p>
+
+<p align="center">
+  <strong>Service health, before the stand-up.</strong><br />
+  See what changed across eight services and where to investigate first.
+</p>
+
 [![First Ten demo — Search error rates rise from 0.84% to 2.70%](docs/first-ten.gif)](docs/first-ten.mp4)
 
-# First Ten — Operations morning brief
+## Overview
 
 A small, editorial operations dashboard over `service-usage.json`. It reconciles thirty days of
 service usage, computes an automatic morning signal, and keeps every exclusion visible.
