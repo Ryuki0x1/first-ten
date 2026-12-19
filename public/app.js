@@ -1,58 +1,25 @@
 /* First Ten — Operations morning brief
    Vanilla ES module UI. All data comes from GET /api/dashboard. */
 
-const MONTHS_SHORT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-const MONTHS_LONG = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-const NUMBER_WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-  "eleven",
-  "twelve",
-  "thirteen",
-  "fourteen",
-  "fifteen",
-  "sixteen",
-  "seventeen",
-  "eighteen",
-  "nineteen",
-];
-const TENS_WORDS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+import {
+  MONTHS_LONG,
+  MONTHS_SHORT,
+  applyInvalidFilterFallback,
+  filtersToSearch,
+  fmtFixed,
+  fmtInt,
+  fmtLongRange,
+  fmtRate,
+  fmtUsd,
+  formatServicesHeading,
+  numberWord,
+  parseIso,
+  plural,
+  repairInvertedDateRange,
+  serviceRowDisplay,
+  summaryDisplay,
+  urlFallbackMessage,
+} from "/ui-model.js";
 
 const CHART_DESKTOP = {
   mode: "desktop",
@@ -110,6 +77,7 @@ const els = {
   metricCostNote: document.getElementById("metric-cost-note"),
   signalStatus: document.getElementById("signal-status"),
   signalRoot: document.getElementById("signal-root"),
+  servicesHeading: document.getElementById("services-heading"),
   servicesIntro: document.getElementById("services-intro"),
   servicesRoot: document.getElementById("services-root"),
   qualityRoot: document.getElementById("quality-root"),
@@ -148,45 +116,6 @@ function esc(value) {
   });
 }
 
-function parseIso(iso) {
-  const [year, month, day] = String(iso).split("-").map(Number);
-  return { year, month, day };
-}
-
-function numberWord(value, capitalize = false) {
-  const n = Number(value);
-  let word;
-  if (Number.isInteger(n) && n >= 0 && n < 20) word = NUMBER_WORDS[n];
-  else if (Number.isInteger(n) && n >= 20 && n < 100) {
-    const tens = Math.floor(n / 10);
-    const ones = n % 10;
-    word = `${TENS_WORDS[tens]}${ones ? `-${NUMBER_WORDS[ones]}` : ""}`;
-  } else {
-    word = String(value);
-  }
-  return capitalize ? word.charAt(0).toUpperCase() + word.slice(1) : word;
-}
-
-function withCommas(integerString) {
-  return integerString.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
-function fmtInt(value) {
-  return withCommas(String(Math.round(Number(value))));
-}
-
-function fmtFixed(value, digits) {
-  const fixed = Number(value).toFixed(digits);
-  const [whole, fraction] = fixed.split(".");
-  const grouped = withCommas(whole.replace("-", ""));
-  return `${fixed.startsWith("-") ? "−" : ""}${grouped}${fraction ? `.${fraction}` : ""}`;
-}
-
-function fmtRate(pct) {
-  if (pct === null || pct === undefined) return "—";
-  return `${Number(pct).toFixed(2)}%`;
-}
-
 function fmtRatio(ratio) {
   if (ratio === null || ratio === undefined) return "—";
   const digits = Math.abs(ratio) < 2 ? 2 : 1;
@@ -198,18 +127,6 @@ function fmtMs(value) {
   const number = Number(value);
   const rendered = Number.isInteger(number) ? fmtInt(number) : fmtFixed(number, 1);
   return `${rendered} ms`;
-}
-
-function fmtMsNumber(value) {
-  if (value === null || value === undefined) return "—";
-  const number = Number(value);
-  return Number.isInteger(number) ? fmtInt(number) : fmtFixed(number, 1);
-}
-
-function fmtUsd(value) {
-  const number = Number(value) || 0;
-  const sign = number < 0 ? "−" : "";
-  return `${sign}$${fmtFixed(Math.abs(number), 2)}`;
 }
 
 function signedPct(value) {
@@ -236,22 +153,6 @@ function signedMs(value) {
   return `${sign}${Number.isInteger(absolute) ? fmtInt(absolute) : fmtFixed(absolute, 1)} ms`;
 }
 
-function fmtCompact(value) {
-  const n = Number(value);
-  if (n >= 1_000_000_000) return { value: (n / 1_000_000_000).toFixed(1), unit: "B" };
-  if (n >= 1_000_000) {
-    const scaled = n / 1_000_000;
-    const digits = scaled >= 10 ? 1 : 2;
-    return { value: scaled.toFixed(digits), unit: "M" };
-  }
-  if (n >= 1_000) {
-    const scaled = n / 1_000;
-    const digits = scaled >= 10 ? 1 : 2;
-    return { value: scaled.toFixed(digits), unit: "K" };
-  }
-  return { value: fmtInt(n), unit: "" };
-}
-
 function fmtLongDate(iso) {
   const { year, month, day } = parseIso(iso);
   return `${day} ${MONTHS_LONG[month - 1]} ${year}`;
@@ -265,19 +166,6 @@ function fmtDateLong(iso) {
 function fmtDayMonth(iso) {
   const { month, day } = parseIso(iso);
   return `${day} ${MONTHS_SHORT[month - 1]}`;
-}
-
-function fmtLongRange(from, to) {
-  const a = parseIso(from);
-  const b = parseIso(to);
-  if (a.year === b.year && a.month === b.month) {
-    if (a.day === b.day) return `${a.day} ${MONTHS_LONG[a.month - 1]} ${a.year}`;
-    return `${a.day}–${b.day} ${MONTHS_LONG[a.month - 1]} ${a.year}`;
-  }
-  if (a.year === b.year) {
-    return `${a.day} ${MONTHS_LONG[a.month - 1]} – ${b.day} ${MONTHS_LONG[b.month - 1]} ${a.year}`;
-  }
-  return `${a.day} ${MONTHS_LONG[a.month - 1]} ${a.year} – ${b.day} ${MONTHS_LONG[b.month - 1]} ${b.year}`;
 }
 
 function fmtShortRange(from, to) {
@@ -299,10 +187,6 @@ function serviceLabel(service) {
     .split("-")
     .map((part) => (acronyms.has(part) ? part.toUpperCase() : part.charAt(0).toUpperCase() + part.slice(1)))
     .join(" ");
-}
-
-function plural(count, singular, pluralForm = `${singular}s`) {
-  return count === 1 ? singular : pluralForm;
 }
 
 function windowPosition(date, window) {
@@ -375,15 +259,7 @@ function applyFiltersToControls(filters) {
 }
 
 function syncUrl(payload) {
-  const filters = payload.meta.filters;
-  const dataset = payload.meta.dataset;
-  const params = new URLSearchParams();
-  if (filters.from !== dataset.from) params.set("from", filters.from);
-  if (filters.to !== dataset.to) params.set("to", filters.to);
-  if (filters.service !== "all") params.set("service", filters.service);
-  if (filters.q) params.set("q", filters.q);
-  const query = params.toString();
-  const nextUrl = `${window.location.pathname}${query ? `?${query}` : ""}`;
+  const nextUrl = `${window.location.pathname}${filtersToSearch(payload.meta.filters, payload.meta.dataset)}`;
   window.history.replaceState(null, "", nextUrl);
 }
 
@@ -411,6 +287,7 @@ async function fetchDashboard(params, { syncControls = false } = {}) {
       return {
         ok: false,
         status: response.status,
+        field: data && typeof data.field === "string" ? data.field : null,
         error: data && data.error ? data.error : `The dashboard request failed (${response.status}).`,
       };
     }
@@ -501,39 +378,14 @@ function renderHero(payload) {
 }
 
 function renderSummary(payload) {
-  const summary = payload.summary;
-  const totalServices = payload.meta.dataset.services.length;
+  const view = summaryDisplay(payload.summary, payload.meta.dataset.services.length);
 
-  if (summary.servicesInView === 0) {
-    els.metricErrorRate.textContent = "—";
-    els.metricErrorNote.textContent = "No services in view";
-    els.metricRequests.textContent = "—";
-    els.metricRequestsNote.textContent = "No services in view";
-    els.metricCost.textContent = "—";
-    els.metricCostNote.textContent = "No services in view";
-    return;
-  }
-
-  els.metricErrorRate.innerHTML =
-    summary.weightedErrorRatePct === null
-      ? "—"
-      : `${Number(summary.weightedErrorRatePct).toFixed(2)}<span class="unit">%</span>`;
-  els.metricErrorNote.textContent = `${fmtInt(summary.errors)} errors ÷ ${fmtInt(summary.requests)} requests`;
-
-  const compact = fmtCompact(summary.requests);
-  els.metricRequests.innerHTML = `${esc(compact.value)}${
-    compact.unit ? `<span class="unit">${esc(compact.unit)}</span>` : ""
-  }`;
-  els.metricRequestsNote.textContent = `${fmtInt(summary.requests)} requests · ${summary.servicesInView} of ${totalServices} services · ${summary.recordsIncluded} clean ${plural(summary.recordsIncluded, "record")}`;
-
-  const cost = Number(summary.observedCostUsd) || 0;
-  const whole = Math.floor(cost + 1e-9);
-  const cents = Math.round((cost - whole) * 100);
-  els.metricCost.innerHTML = `$${fmtInt(whole)}<span class="unit">.${String(cents).padStart(2, "0")}</span>`;
-  els.metricCostNote.textContent =
-    summary.costExcludedRows > 0
-      ? `${summary.costExcludedRows} negative ${plural(summary.costExcludedRows, "reading")} excluded field-wise · ${summary.costObservedRows} of ${summary.recordsIncluded} rows counted`
-      : `${summary.costObservedRows} valid cost ${plural(summary.costObservedRows, "reading")} · non-negative cost only`;
+  els.metricErrorRate.innerHTML = view.errorRateHtml;
+  els.metricErrorNote.textContent = view.errorRateNote;
+  els.metricRequests.innerHTML = view.requestsHtml;
+  els.metricRequestsNote.textContent = view.requestsNote;
+  els.metricCost.innerHTML = view.costHtml;
+  els.metricCostNote.textContent = view.costNote;
 }
 
 function renderStatus(signal) {
@@ -855,7 +707,7 @@ function renderSignalNote(payload) {
     kicker = "Morning signal <span class=\"kicker-dot\" aria-hidden=\"true\">·</span> no matches";
     headline = "No services in view.";
     deck = filters.q
-      ? `No service or region matches “<strong>${esc(filters.q)}</strong>” under the current service filter. Adjust the search above or reset the view.`
+      ? `No service or region matches <strong class="search-term">“${esc(filters.q)}”</strong> under the current service filter. Adjust the search above or reset the view.`
       : "No services match the current filters. Adjust the service filter above or reset the view.";
   } else if (signal.status === "insufficient_data" && filters.from <= filters.to) {
     deck = `${esc(signal.reason || "Select a wider date range.")} Metrics and the scorecard still reflect the selected range.`;
@@ -887,6 +739,7 @@ function renderServices(payload) {
     services.length !== total ||
     Boolean(payload.meta.filters.q);
 
+  els.servicesHeading.textContent = formatServicesHeading(services.length);
   els.servicesIntro.textContent = filtered
     ? `Showing ${services.length} of ${total} services in this view. Sorted by weighted error rate, highest first; each sparkline uses its own scale.`
     : "Highest weighted error rate first. Sparklines trace daily error rate across the selected range, each on its own scale.";
@@ -926,6 +779,7 @@ function renderServices(payload) {
         service.costExcludedRows > 0
           ? `<span class="cell-note cell-note--amber" title="Negative cost is excluded field-wise from cost totals only.">${service.costExcludedRows} negative ${plural(service.costExcludedRows, "reading")} excluded</span>`
           : "";
+      const display = serviceRowDisplay(service);
 
       return `<tr class="${flagged ? "is-flagged" : ""}">
         <td class="cell-service" data-label="Service">
@@ -935,13 +789,13 @@ function renderServices(payload) {
             <span class="service-region">${esc(service.region)}</span>
           </div>
         </td>
-        <td class="num cell-requests" data-label="Requests">${fmtInt(service.requests)}</td>
-        <td class="num cell-rate" data-label="Weighted error rate">${fmtRate(service.weightedErrorRatePct)}</td>
+        <td class="num cell-requests" data-label="Requests">${display.requests}</td>
+        <td class="num cell-rate" data-label="Weighted error rate">${display.rate}</td>
         <td class="cell-trend" data-label="Daily error-rate trend">
           <div class="sparkline">${buildSparkline(service, payload.signal.window, flagged)}</div>
         </td>
-        <td class="num cell-p95" data-label="Median daily p95 (ms)">${fmtMsNumber(service.medianDailyP95Ms)}${p95Note}</td>
-        <td class="num cell-cost" data-label="Observed cost">${fmtUsd(service.observedCostUsd)}${costNote}</td>
+        <td class="num cell-p95" data-label="Median daily p95 (ms)">${display.p95}${p95Note}</td>
+        <td class="num cell-cost" data-label="Observed cost">${display.cost}${costNote}</td>
       </tr>`;
     })
     .join("");
@@ -1602,22 +1456,43 @@ async function init() {
     if (value !== null) allowed.set(key, value);
   });
 
+  // A hand-edited or stale URL should lose only the invalid filter, not every filter.
+  const fallbackSteps = [];
+  const invertedStep = repairInvertedDateRange(allowed);
+  if (invertedStep) fallbackSteps.push(invertedStep);
+
   let result = await fetchDashboard(allowed, { syncControls: true });
 
-  // A hand-edited or stale URL should not leave the page stuck on defaults.
-  if (!result.ok && !result.stale && result.status === 400 && allowed.toString()) {
-    els.from.value = "";
-    els.to.value = "";
-    els.q.value = "";
-    els.service.value = "all";
-    window.history.replaceState(null, "", window.location.pathname);
-    result = await fetchDashboard(new URLSearchParams(), { syncControls: true });
+  let fallbackAttempts = 0;
+  while (
+    !result.ok &&
+    !result.stale &&
+    result.status === 400 &&
+    allowed.toString() &&
+    fallbackAttempts < 4
+  ) {
+    fallbackAttempts += 1;
+    const step = applyInvalidFilterFallback(allowed, result.field, result.error);
+    if (!step) break;
+    fallbackSteps.push(step);
+    result = await fetchDashboard(allowed, { syncControls: true });
   }
 
   if (!result.ok && !result.stale) {
     setLoading(false);
     showError(result.error || "The dashboard could not load.");
     if (!state.payload) renderLoadFailure();
+    return;
+  }
+
+  if (result.ok && fallbackSteps.length > 0 && state.payload) {
+    const message = urlFallbackMessage(
+      fallbackSteps,
+      state.payload.meta.filters,
+      state.payload.meta.dataset,
+    );
+    showError(message);
+    announce(message);
   }
 }
 

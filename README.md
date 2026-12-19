@@ -194,9 +194,10 @@ tests/                 node:test suites for reconciliation, analytics and HTTP A
 `npm run check` runs:
 
 - `tsc --noEmit` with strict TypeScript.
-- 21 `node:test` cases: fixture reconciliation and synthetic edge cases; exact metric, signal,
+- 28 `node:test` cases cover fixture reconciliation and synthetic edge cases, exact metric, signal,
   window, filter and false-positive coverage; atomic API/static headers, query validation, method
-  handling, 404s and path-traversal refusal.
+  handling, 404s and path-traversal refusal; lightweight frontend view-model coverage for
+  unavailable metrics, filtered scorecard headings, shared-URL fallbacks and sticky-focus styles.
 
 The UI was also exercised in headless Chrome at 1440, 1024, 820, 768, 390 and 320 px: no horizontal
 overflow, no console errors on load, chart hover and touch-pin, daily table, service drill-down,

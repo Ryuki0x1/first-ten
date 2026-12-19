@@ -555,6 +555,14 @@ svg {
   font-size: 12.5px;
   font-weight: 500;
   color: var(--amber-ink);
+  overflow-wrap: anywhere;
+}
+
+/* Keep keyboard focus below the sticky filter dock when the page scrolls to it. */
+@media (min-width: 821px) {
+  html {
+    scroll-padding-top: 104px;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -768,6 +776,7 @@ svg {
 .signal-main {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   padding: clamp(26px, 3.3vw, 46px);
   border-right: 1px solid var(--rule);
 }
@@ -823,6 +832,7 @@ svg {
   line-height: 1.56;
   color: var(--ink-soft);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .signal-deck strong {
@@ -830,6 +840,11 @@ svg {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.signal-deck strong.search-term {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .signal-window {
@@ -1391,6 +1406,7 @@ svg {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
   gap: 12px;
   padding: clamp(26px, 3.3vw, 44px);
   background: rgba(255, 255, 255, 0.2);
@@ -1755,6 +1771,7 @@ svg {
   font-size: 13px;
   line-height: 1.55;
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
 }
 
 .text-link {

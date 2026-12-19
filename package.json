@@ -11,7 +11,7 @@
     "start": "tsx src/server.ts",
     "dev": "tsx watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/reconciliation.test.ts tests/analytics.test.ts tests/api.test.ts",
+    "test": "tsx --test tests/reconciliation.test.ts tests/analytics.test.ts tests/api.test.ts tests/frontend.test.mjs",
     "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
